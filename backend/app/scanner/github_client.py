@@ -387,17 +387,18 @@ class SafeGitHubClient:
                 )
             default_branch = data.get("default_branch") or "main"
             target_branch = branch_override or parsed.branch or default_branch
-            if int(data.get("size") or 0) == 0:
-                raise AppError(
-                    "This GitHub repository is empty and contains no scannable source files.",
-                    status_code=400,
-                    code="empty_repository",
-                )
+            reported_size = int(data.get("size") or 0)
 
             # Verify requested branch exists and repository has files before accepting it
             branch_url = f"https://api.github.com/repos/{parsed.owner}/{parsed.repo}/branches/{quote(target_branch, safe='')}"
             branch_resp = await self._request_with_retry(client, branch_url)
             if branch_resp.status_code == 404:
+                if reported_size == 0 and target_branch == default_branch:
+                    raise AppError(
+                        "This GitHub repository is empty and contains no scannable source files.",
+                        status_code=400,
+                        code="empty_repository",
+                    )
                 raise AppError(
                     f"Branch '{target_branch}' does not exist in {parsed.owner}/{parsed.repo}.",
                     status_code=404,
@@ -409,6 +410,29 @@ class SafeGitHubClient:
                     status_code=502,
                     code="branch_check_failed",
                 )
+
+            # GitHub's cached repo `size` can lag at 0 on newly pushed repos; verify the actual tree if size == 0.
+            if reported_size == 0:
+                commit_sha = (branch_resp.json().get("commit") or {}).get("sha")
+                if not commit_sha:
+                    raise AppError(
+                        "This GitHub repository is empty and contains no scannable source files.",
+                        status_code=400,
+                        code="empty_repository",
+                    )
+                tree_url = f"https://api.github.com/repos/{parsed.owner}/{parsed.repo}/git/trees/{quote(commit_sha, safe='')}"
+                tree_resp = await self._request_with_retry(client, tree_url)
+                if tree_resp.status_code == 200:
+                    has_blobs = any(
+                        item.get("type") == "blob"
+                        for item in (tree_resp.json().get("tree") or [])
+                    )
+                    if not has_blobs:
+                        raise AppError(
+                            "This GitHub repository is empty and contains no scannable source files.",
+                            status_code=400,
+                            code="empty_repository",
+                        )
 
             return {
                 "valid": True,
