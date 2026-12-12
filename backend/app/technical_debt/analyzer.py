@@ -30,18 +30,30 @@ class TechnicalDebtAnalyzer:
 
             if pr and pr.language in {"python", "javascript", "typescript", "java", "c", "cpp", "go"}:
                 analyzed_files += 1
-                total_complexity += pr.cyclomatic_complexity
+                fn_count = max(
+                    1,
+                    sum(
+                        1
+                        for s in pr.symbols
+                        if s.symbol_type in {"function", "method", "api_endpoint", "component"}
+                    ),
+                )
+                per_fn_complexity = round(pr.cyclomatic_complexity / fn_count, 2)
+                total_complexity += per_fn_complexity
 
-                if pr.cyclomatic_complexity >= 20:
+                if per_fn_complexity >= 10 or pr.cyclomatic_complexity >= 65:
                     findings.append(
                         {
                             "metric_name": "cyclomatic_complexity",
-                            "metric_value": float(pr.cyclomatic_complexity),
-                            "severity": "high" if pr.cyclomatic_complexity >= 35 else "medium",
+                            "metric_value": float(per_fn_complexity if per_fn_complexity >= 10 else pr.cyclomatic_complexity),
+                            "severity": "high" if (per_fn_complexity >= 18 or pr.cyclomatic_complexity >= 90) else "medium",
                             "file_path": path,
                             "line_start": 1,
                             "line_end": max(1, line_count),
-                            "explanation": f"File cyclomatic complexity is {pr.cyclomatic_complexity} (threshold: 20), increasing testing and maintenance effort.",
+                            "explanation": (
+                                f"Average complexity per function is {per_fn_complexity} "
+                                f"(file total: {pr.cyclomatic_complexity} across {fn_count} function(s))."
+                            ),
                             "suggestion": "Decompose branching logic into smaller single-responsibility functions.",
                         }
                     )

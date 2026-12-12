@@ -509,14 +509,17 @@ export function ArchitectureExplorerPage() {
 
     const cyclesCount = depsQuery.data?.cycles?.length || 0;
     const secConfirmed = securityQuery.data?.confirmed_count || 0;
-    const debtCount = debtQuery.data?.findings?.length || 0;
+    const secPotential = securityQuery.data?.potential_risk_count || 0;
+    const debtFindings = debtQuery.data?.findings || [];
+    const highDebt = debtFindings.filter((f) => f.severity === 'high').length;
+    const medDebt = debtFindings.filter((f) => f.severity === 'medium').length;
     const debtPenalty = Math.min(
       15,
-      Math.round((debtCount / Math.max(1, filteredNodes.length)) * 18),
+      Math.round(((highDebt * 1.5 + medDebt * 0.4) / Math.max(1, filteredNodes.length)) * 12),
     );
     const healthScore = Math.max(
       25,
-      100 - cyclesCount * 12 - secConfirmed * 6 - debtPenalty,
+      100 - cyclesCount * 12 - secConfirmed * 8 - secPotential * 2 - debtPenalty,
     );
 
     return {
