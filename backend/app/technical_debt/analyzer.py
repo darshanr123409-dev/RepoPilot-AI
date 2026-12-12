@@ -185,9 +185,16 @@ class TechnicalDebtAnalyzer:
         avg_complexity = round(total_complexity / max(1, analyzed_files), 2)
         high_count = sum(1 for item in findings if item["severity"] == "high")
         med_count = sum(1 for item in findings if item["severity"] == "medium")
-        # Transparent maintainability formula documented to the user
+        denom = max(1, analyzed_files)
+        high_density = high_count / denom
+        med_density = med_count / denom
+        # Transparent density-normalized maintainability formula so larger repos are scored fairly
         maintainability_index = max(
-            10.0, round(100.0 - (avg_complexity * 1.4) - (high_count * 4.0) - (med_count * 1.5), 1)
+            10.0,
+            min(
+                100.0,
+                round(100.0 - (avg_complexity * 0.8) - (high_density * 35.0) - (med_density * 15.0), 1),
+            ),
         )
 
         summary = {
@@ -195,7 +202,7 @@ class TechnicalDebtAnalyzer:
             "average_cyclomatic_complexity": avg_complexity,
             "maintainability_index": maintainability_index,
             "hotspots": hotspots[:10],
-            "formula_explanation": "100 - (1.4 * avg_complexity) - (4.0 * high_findings) - (1.5 * medium_findings), clamped to [10, 100]",
+            "formula_explanation": "100 - (0.8 * avg_complexity) - (35.0 * high_per_file) - (15.0 * medium_per_file), clamped to [10, 100]",
             "finding_counts": {
                 "high": high_count,
                 "medium": med_count,

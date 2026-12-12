@@ -15,14 +15,20 @@ class TestIntelligenceGenerator:
         framework: str = "auto",
     ) -> list[dict[str, Any]]:
         test_files = [f["path"] for f in files if f.get("is_test")]
+        test_file_set = set(test_files)
         test_stems = {PurePosixPath(t).stem.lower() for t in test_files}
 
-        # Count how many files import each source file to prioritize central modules
+        # Count how many files import each source file to prioritize central modules,
+        # and track source files directly imported by existing test files.
         dependent_counts: dict[str, int] = {}
+        tested_targets: set[str] = set()
         for dep in dependencies:
             rf = dep.get("resolved_file")
+            sf = dep.get("source_file")
             if rf:
                 dependent_counts[rf] = dependent_counts.get(rf, 0) + 1
+                if sf in test_file_set:
+                    tested_targets.add(rf)
 
         symbols_by_file: dict[str, list[dict[str, Any]]] = {}
         for s in symbols:
@@ -41,7 +47,7 @@ class TestIntelligenceGenerator:
         for f in candidates:
             path = f["path"]
             stem = PurePosixPath(path).stem.lower()
-            covered = any(stem in ts for ts in test_stems)
+            covered = (path in tested_targets) or any(stem in ts for ts in test_stems)
             status = "partially_mapped" if covered else "uncovered"
             score = (
                 (0 if covered else 10)

@@ -186,7 +186,8 @@ class CodeReviewEngine:
                             }
                         )
 
-                if re.search(r"\b(?:TODO|FIXME|XXX|HACK)\b", stripped):
+                is_review_rule_file = path.replace("\\", "/").endswith("generators/code_review.py")
+                if not is_review_rule_file and re.search(r"\b(?:TODO|FIXME|XXX|HACK)\b", stripped):
                     findings.append(
                         {
                             "severity": "low",

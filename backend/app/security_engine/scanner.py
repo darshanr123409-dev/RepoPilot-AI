@@ -155,9 +155,15 @@ class StaticSecurityScanner:
             is_test = bool(f.get("is_test", False))
             lines = content.splitlines()
 
+            is_scanner_rule_file = path.replace("\\", "/").endswith("security_engine/scanner.py")
+
             for idx, line in enumerate(lines, start=1):
                 stripped = line.strip()
                 if not stripped or stripped.startswith(("#", "//", "/*")):
+                    continue
+                if is_scanner_rule_file and (
+                    "re.compile(" in line or stripped.startswith('r"""') or "pattern=" in line
+                ):
                     continue
                 for rule in SECURITY_RULES:
                     if rule.skip_tests and is_test:
@@ -168,6 +174,10 @@ class StaticSecurityScanner:
                         ph in line.lower() for ph in ("placeholder", "example", "replace-with", "your-")
                     ):
                         continue
+                    if rule.rule_id == "SEC-012":
+                        window = " ".join(lines[max(0, idx - 2) : min(len(lines), idx + 2)])
+                        if "noopener" in window and "noreferrer" in window:
+                            continue
                     if rule.pattern.search(line):
                         findings.append(
                             {

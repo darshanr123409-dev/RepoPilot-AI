@@ -88,7 +88,7 @@ export function AdminWorkspacePage() {
           <a
             href={repository.github_url}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="inline-flex shrink-0 items-center gap-2 text-sm text-indigo-600 hover:underline dark:text-indigo-400"
           >
             View repository

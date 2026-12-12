@@ -510,9 +510,13 @@ export function ArchitectureExplorerPage() {
     const cyclesCount = depsQuery.data?.cycles?.length || 0;
     const secConfirmed = securityQuery.data?.confirmed_count || 0;
     const debtCount = debtQuery.data?.findings?.length || 0;
+    const debtPenalty = Math.min(
+      15,
+      Math.round((debtCount / Math.max(1, filteredNodes.length)) * 18),
+    );
     const healthScore = Math.max(
       25,
-      100 - cyclesCount * 12 - secConfirmed * 6 - Math.min(20, debtCount * 2),
+      100 - cyclesCount * 12 - secConfirmed * 6 - debtPenalty,
     );
 
     return {
