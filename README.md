@@ -240,7 +240,7 @@ cd RepoPilot-AI
 
 Copy `.env.example` to `backend/.env`.
 
-Configure the required settings. Add `OPENAI_API_KEY` for live AI chat and embeddings. Add `GITHUB_TOKEN` if you need higher GitHub API rate limits.
+Configure the required settings in `backend/.env`. Add your own `OPENAI_API_KEY` for live AI chat and embeddings. Add `GITHUB_TOKEN` if you need higher GitHub API rate limits. These credentials must stay server-side; never put them in frontend variables or commit them.
 
 **Step 3: Start the backend**
 
