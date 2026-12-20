@@ -22,10 +22,17 @@ import type {
   User,
 } from "@/types/api";
 
+
 const configuredBaseURL = import.meta.env.VITE_API_BASE_URL?.trim();
-const baseURL =
+
+const productionBaseURL =
+  "https://repopilot-backend-0wnn.onrender.com/api/v1";
+
+const baseURL = (
   configuredBaseURL ||
-  (import.meta.env.DEV ? "/api/v1" : "http://127.0.0.1:8000/api/v1");
+  (import.meta.env.DEV ? "/api/v1" : productionBaseURL)
+).replace(/\/+$/, "");
+
 
 export const apiClient = axios.create({
   baseURL,
