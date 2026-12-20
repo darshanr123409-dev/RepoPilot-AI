@@ -1,3 +1,4 @@
+
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -30,13 +31,21 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
+    allowed_origins = list(settings.cors_origin_list)
+
+    frontend_url = "https://repopilot-frontend-r5bm.onrender.com"
+
+    if frontend_url not in allowed_origins:
+        allowed_origins.append(frontend_url)
+
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=settings.cors_origin_list,
+        allow_origins=allowed_origins,
         allow_credentials=True,
-        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_methods=["*"],
+        allow_headers=["*"],
     )
+
     app.add_middleware(RateLimitMiddleware)
     register_exception_handlers(app)
     app.include_router(api_v1_router, prefix=settings.api_v1_prefix)
